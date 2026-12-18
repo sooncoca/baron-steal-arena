@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baron Steal Arena</title><meta name="description" content="Out-time an AI jungler and steal Baron in a 2-minute browser mini-game.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#0b3b66,#04101f 60%);color:#eaf6ff;min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:22px 16px 40px}header{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(30px,6vw,54px);letter-spacing:-.03em}h1 span{color:#35b6ff}.tag{color:#a9cbe4;margin:6px 0 0;max-width:620px;line-height:1.5}
+.pill{border:1px solid #1e5b86;background:#07263f;border-radius:999px;padding:8px 13px;font-weight:700;color:#bfe9ff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}.stat{background:rgba(7,38,63,.82);border:1px solid #174d73;border-radius:16px;padding:13px}.stat b{display:block;font-size:26px}.stat small{color:#93b8d2;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.arena{position:relative;overflow:hidden;border:1px solid #1c5d8a;border-radius:24px;background:linear-gradient(180deg,#082f4e,#041827 70%);padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.monster{width:min(330px,72vw);display:block;margin:4px auto 2px;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));transition:transform .15s}.hit{transform:translateX(7px) rotate(1deg)}
+.hphead{display:flex;justify-content:space-between;align-items:end;gap:12px}.hpnum{font-size:clamp(30px,6vw,48px);font-weight:900}.muted{color:#a9cbe4}
+.bar{height:30px;background:#1a0f1e;border:2px solid #51305e;border-radius:999px;overflow:hidden;position:relative;margin:8px 0 6px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#8b2fc9,#e04fd0,#ff7ad9);transition:width .08s linear}
+.zone{position:absolute;top:0;bottom:0;right:0;width:20%;background:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px);border-left:3px solid #fff}
+.legend{display:flex;justify-content:space-between;color:#b9d6ea;font-size:14px;gap:10px}.callout{min-height:54px;display:grid;place-items:center;text-align:center;font-size:clamp(19px,4vw,28px);font-weight:850;margin:16px 0 8px}
+.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}button{font:inherit;border:0;border-radius:16px;padding:15px 24px;font-weight:900;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#smite{background:linear-gradient(180deg,#ffd84d,#ff9d00);color:#2b1600;font-size:22px;min-width:min(340px,90vw);box-shadow:0 10px 0 #9a5700,0 20px 35px rgba(0,0,0,.35)}#smite:active{transform:translateY(6px);box-shadow:0 4px 0 #9a5700}#smite:disabled{filter:grayscale(.8);opacity:.55;cursor:not-allowed}
+.secondary{background:#0a3d63;color:#dff4ff;border:1px solid #2473a6}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:16px}.card{background:rgba(7,38,63,.82);border:1px solid #174d73;border-radius:18px;padding:17px}.card h2{margin:0 0 10px;font-size:19px}
+#log{margin:0;padding-left:19px;line-height:1.65;color:#c8e4f6}table{width:100%;border-collapse:collapse}td,th{padding:7px 4px;text-align:left;border-bottom:1px solid #174d73}th{color:#93b8d2}
+#caption{display:none;background:#fff;color:#061827;border-radius:14px;padding:13px 16px;font-weight:850;text-align:center;margin:14px 0;font-size:19px}
+.flash{animation:flash .45s}@keyframes flash{0%{box-shadow:inset 0 0 0 999px rgba(255,255,255,.55)}100%{box-shadow:none}}@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<header><div><h1>Baron <span>Steal</span> Arena</h1><p class="tag">Five Baron fights. One Smite each. The enemy AI jungler is waiting to steal it first — hit Smite at 1,200 HP or less, but do not wait too long.</p></div><div class="pill">C9 fan mini-game · 2 minutes</div></header>
+<div id="caption" aria-live="polite"></div>
+<section class="stats"><div class="stat"><small>Round</small><b id="round">– / 5</b></div><div class="stat"><small>Score</small><b id="score">0</b></div><div class="stat"><small>Steal streak</small><b id="streak">0</b></div><div class="stat"><small>Best score</small><b id="best">0</b></div></section>
+<main class="arena" id="arena">
+<svg class="monster" id="monster" viewBox="0 0 320 240" role="img" aria-label="A purple river monster rising from the pit"><path d="M60 225C55 145 82 92 128 62C112 35 126 10 158 4C151 28 162 43 184 52C232 72 264 132 260 225Z" fill="#6d28a8"/><path d="M88 225C92 158 116 112 160 92C204 112 228 158 232 225Z" fill="#8b3fc7"/><path d="M126 58L104 18L150 42M196 56L224 16L214 64" stroke="#d8b4fe" stroke-width="13" stroke-linecap="round" fill="none"/><circle cx="132" cy="105" r="10" fill="#fff"/><circle cx="188" cy="105" r="10" fill="#fff"/><circle cx="132" cy="105" r="4" fill="#111"/><circle cx="188" cy="105" r="4" fill="#111"/><path d="M118 158Q160 188 202 158L188 178L172 160L156 180L140 160L126 176Z" fill="#f5d0fe"/><path d="M42 225Q90 198 132 225T222 225T292 225V240H30Z" fill="#0ea5e9" opacity=".75"/></svg>
+<div class="hphead"><div><div class="muted">BARON HP</div><div class="hpnum" id="hp">6,000</div></div><div class="muted" id="dps">Team DPS: —</div></div>
+<div class="bar"><div class="fill" id="fill"></div><div class="zone" title="Smite zone"></div></div>
+<div class="legend"><span>Enemy team is burning Baron down…</span><span><b>Smite zone ≤ 1,200</b></span></div>
+<div class="callout" id="callout">Press Start. Watch the HP. Trust your timing.</div>
+<div class="controls"><button id="start" class="secondary">▶ Start match</button><button id="smite" disabled>⚡ SMITE (Space)</button><button id="sound" class="secondary" aria-pressed="true">🔊 Sound on</button></div></main>
+<section class="grid"><div class="card"><h2>Live pit feed</h2><ul id="log"><li>Both junglers are hovering around the pit.</li><li>Perfect steals (≤150 HP left) earn the biggest bonus.</li></ul></div>
+<div class="card"><h2>Fan leaderboard</h2><table><thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead><tbody id="board"></tbody></table><p class="muted">Your best score is saved on this device.</p><button id="copy" class="secondary">Copy my result</button></div></section>
+<p class="muted">Unofficial fan-made mini-game for the Cloud9 x JetBrains hackathon. Original artwork and code; no game assets are used.</p></div>
+<script>
+const $=id=>document.getElementById(id),demo=new URLSearchParams(location.search).has('demo');
+let hp=6000,round=0,score=0,streak=0,playing=false,smited=false,aiAt=900,dps=650,last=0,timer=null,sound=true,best=+localStorage.getItem('bsa-best')||0;
+$('best').textContent=best.toLocaleString();
+const rivals=[['BlaberFan',4250],['C9Blue',3980],['PitWard',3610],['SmiteDiff',3300],['RiverQueen',2980]];
+function board(){let rows=[...rivals,['You',Math.max(score,best)]].sort((a,b)=>b[1]-a[1]);$('board').innerHTML=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1].toLocaleString()+'</td></tr>').join('')}
+function log(s){let li=document.createElement('li');li.textContent=s;$('log').prepend(li);while($('log').children.length>6)$('log').lastChild.remove()}
+function caption(s){if(demo){$('caption').style.display='block';$('caption').textContent=s}}
+function beep(f,t){f=f||660;t=t||.12;if(!sound)return;try{let c=beep.c||(beep.c=new AudioContext()),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+t)}catch(e){}}
+function render(){$('hp').textContent=Math.max(0,Math.ceil(hp)).toLocaleString();$('fill').style.width=Math.max(0,hp/60)+'%';$('round').textContent=(round||'–')+' / 5';$('score').textContent=score.toLocaleString();$('streak').textContent=streak;$('dps').textContent=playing?'Team DPS: '+Math.round(dps):'Team DPS: —'}
+function startMatch(){round=0;score=0;streak=0;$('log').innerHTML='';log('Match started — five Baron fights, one Smite each.');caption('Baron Steal Arena: five fights, one Smite each.');nextRound()}
+function nextRound(){round++;if(round>5)return finish();hp=6000;smited=false;playing=true;dps=560+round*85+Math.random()*120;aiAt=demo?820:620+Math.random()*760;$('smite').disabled=false;$('start').disabled=true;$('callout').textContent='Round '+round+': the enemy AI jungler is lurking…';caption('Round '+round+': watch Baron HP fall toward the Smite zone.');log('Round '+round+' — Baron spawned at 6,000 HP.');last=performance.now();cancelAnimationFrame(timer);timer=requestAnimationFrame(tick);render()}
+function tick(now){if(!playing)return;let dt=(now-last)/1000;last=now;dps*=1+(Math.random()-.48)*.012;hp-=dps*dt;$('monster').classList.toggle('hit',Math.floor(now/180)%2===0);if(hp<aiAt+850&&hp>aiAt)$('callout').textContent='⚠️ The AI jungler steps into the pit…';if(hp<=aiAt)return aiSteal();render();timer=requestAnimationFrame(tick)}
+function endRound(msg,points){playing=false;cancelAnimationFrame(timer);$('smite').disabled=true;$('callout').textContent=msg;caption(msg);score+=points;render();board();setTimeout(()=>{if(round>=5)finish();else nextRound()},demo?1500:1900)}
+function aiSteal(){streak=0;beep(180,.3);log('Round '+round+': AI jungler Smites at '+Math.ceil(hp).toLocaleString()+' HP.');endRound('💀 AI jungler stole Baron at '+Math.ceil(hp).toLocaleString()+' HP!',120)}
+function smite(){if(!playing||smited)return;smited=true;let left=Math.ceil(hp);$('arena').classList.remove('flash');void $('arena').offsetWidth;$('arena').classList.add('flash');if(left<=1200){streak++;let perfect=left<=150,pts=700+Math.round((1200-left)/2)+(perfect?500:0)+streak*60;hp=0;beep(perfect?1180:880,.25);log('Round '+round+': YOU stole Baron at '+left+' HP (+'+pts+').');endRound((perfect?'🌟 PERFECT STEAL! ':'⚡ BARON STOLEN! ')+left+' HP left · +'+pts+' pts',pts)}else{streak=0;hp-=1200;beep(240,.25);log('Round '+round+': early Smite at '+left+' HP — Baron survived.');endRound('😬 Too early! Smite at '+left.toLocaleString()+' HP left Baron alive.',80)}render()}
+function finish(){playing=false;$('start').disabled=false;$('start').textContent='↻ Play again';best=Math.max(best,score);localStorage.setItem('bsa-best',best);$('best').textContent=best.toLocaleString();let grade=score>=4200?'S — Smite royalty 👑':score>=3400?'A — Pit boss':score>=2500?'B — Fearless jungler':'C — The pit demands a rematch';$('callout').textContent='Final score '+score.toLocaleString()+' · Grade '+grade;caption('Final score '+score.toLocaleString()+'. Play free in your browser — link in the description.');log('Match finished: '+score.toLocaleString()+' points, grade '+grade+'.');beep(1040,.35);board();render()}
+$('start').onclick=startMatch;$('smite').onclick=smite;$('sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'🔊 Sound on':'🔇 Sound off';e.target.setAttribute('aria-pressed',sound)};
+$('copy').onclick=async()=>{let s='I scored '+score.toLocaleString()+' in Baron Steal Arena ⚡ '+location.href;try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied!'}catch(e){$('copy').textContent=s}};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();smite()}});
+board();render();
+if(demo){caption('Baron Steal Arena — a 2-minute fan mini-game.');setTimeout(startMatch,1200);setInterval(()=>{if(playing&&hp<=1120)smite()},60)}
+</script></body></html>
